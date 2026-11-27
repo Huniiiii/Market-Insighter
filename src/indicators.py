@@ -26,7 +26,9 @@ def to_moves(levels: pd.DataFrame, metadata: Mapping | None = None) -> pd.DataFr
     moves = pd.DataFrame(index=levels.index)
     for column in levels:
         method = _method(column, metadata)
-        series = levels[column].astype(float)
+        # Transform observations at their native frequency, then align back to
+        # the combined index. Weekend macro rows must not erase Monday returns.
+        series = levels[column].dropna().astype(float)
         if method == "diff_bps":
             moves[column] = series.diff() * 100.0
         elif method == "yoy":
@@ -48,6 +50,15 @@ def normalized_performance(levels: pd.DataFrame, base: float = 100.0) -> pd.Data
     return output
 
 
+def _paired_moves(levels: pd.DataFrame, left: str, right: str, metadata: Mapping | None) -> pd.DataFrame:
+    # Monthly CPI must retain all twelve monthly observations before alignment.
+    # Daily price/rate changes instead share the same observed endpoints.
+    pair = levels[[left, right]]
+    if "yoy" in {_method(left, metadata), _method(right, metadata)}:
+        return to_moves(pair, metadata).dropna()
+    return to_moves(pair.dropna(), metadata)
+
+
 def rolling_correlation(
     levels: pd.DataFrame,
     left: str,
@@ -60,13 +71,22 @@ def rolling_correlation(
         raise ValueError("window must be at least 5 observations")
     if left == right:
         raise ValueError("Select two different series")
-    moves = to_moves(levels[[left, right]], metadata)
+    # Both changes must span the same observed endpoints.
+    moves = _paired_moves(levels, left, right, metadata)
     return moves[left].rolling(window, min_periods=max(5, window // 2)).corr(moves[right])
 
 
 def correlation_matrix(levels: pd.DataFrame, metadata: Mapping | None = None) -> pd.DataFrame:
-    """Full-sample correlation matrix of daily moves."""
-    return to_moves(levels, metadata).corr()
+    """Pairwise correlation of changes over common observed endpoints."""
+    result = pd.DataFrame(index=levels.columns, columns=levels.columns, dtype=float)
+    for i, left in enumerate(levels.columns):
+        own_moves = to_moves(levels[[left]].dropna(), metadata)[left]
+        result.loc[left, left] = own_moves.corr(own_moves)
+        for right in levels.columns[i + 1 :]:
+            moves = _paired_moves(levels, left, right, metadata)
+            value = moves[left].corr(moves[right])
+            result.loc[left, right] = result.loc[right, left] = value
+    return result
 
 
 def latest_change_table(levels: pd.DataFrame, metadata: Mapping | None = None) -> pd.DataFrame:
@@ -101,4 +121,5 @@ def drawdown(index_series: pd.Series) -> pd.Series:
     """Drawdown from the running high of a price or wealth index."""
     running_max = index_series.cummax()
     return index_series / running_max - 1.0
+
 

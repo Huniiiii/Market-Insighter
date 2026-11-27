@@ -1,5 +1,28 @@
 # Market Insighter
 
+**Sanghun Kim | Cross-asset research and portfolio risk project**
+
+[Open the live dashboard](https://huni-market-insighter.streamlit.app/) | [Interviewer walkthrough](docs/INTERVIEW_GUIDE.md) | [Historical evidence and downloads](data/interview/README.md)
+
+## Review in three minutes
+
+This project studies how equity/rate relationships change across regimes and how sector allocation changes portfolio losses during market stress. It connects market data, Pearson correlations, historical VaR/Expected Shortfall and Euler volatility contributions in a reproducible research workflow.
+
+| Resume result | Reproduced result | Evidence |
+|---|---:|---|
+| SPY return / 10-year yield-change correlation, 2016-2020 | **+0.41** | [Paired observations](data/interview/correlation_2016_2020.csv) |
+| Same relationship, 2022-2024 | **-0.13** | [Paired observations](data/interview/correlation_2022_2024.csv) |
+| 2022 rates shock: daily-rebalanced 60/20/20 SPY/XLF/XLE vs SPY | **-11.1% vs -23.8%; +12.7 pp** | [Stress comparison](data/interview/stress_comparison.csv) |
+| COVID selloff: same portfolio vs SPY | **-40.1% vs -33.4%; -6.7 pp** | [Stress comparison](data/interview/stress_comparison.csv) |
+
+1. Open the [walkthrough](docs/INTERVIEW_GUIDE.md) for exact dates, weights and app controls.
+2. Compare the results with the downloadable historical snapshot, or independently recalculate them in Excel.
+3. Review the interpretation and limits: these are descriptive historical results, with daily rebalancing and no transaction costs.
+
+**Data distinction:** the app starts in synthetic **Demo data** mode. Use **Live data** for historical analysis. The interview evidence is a frozen historical export retrieved on **27 November 2026**, covering seven selected series; the platform configures nine series in total. The existing sample charts/report below are synthetic demonstrations and do not substantiate the historical resume figures.
+
+---
+
 > A Python-based macro and cross-asset analytics platform for studying how economic events transmit into equities, rates, commodities, and FX.
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -15,6 +38,8 @@ Market Insighter is a compact, sell-side-style research tool built to turn marke
 The bundled demo is fully offline and deterministic, so the project remains usable during an interview even when an API or network is unavailable.
 
 ![Cross-asset performance](charts/cross_asset_performance.png)
+
+*Synthetic demonstration chart. Historical interview evidence is linked above.*
 
 ## Research questions
 
@@ -133,3 +158,4 @@ The tool does **not** claim that correlation proves causality. Event definitions
 ## Disclaimer
 
 This repository is an educational portfolio project. The bundled data and event calendar are synthetic and illustrative. Live third-party data may be delayed, revised, or incomplete. Nothing here is investment advice.
+

@@ -13,7 +13,8 @@ TRADING_DAYS = 252
 
 def simple_returns(levels: pd.DataFrame) -> pd.DataFrame:
     """Decimal daily returns for investable price series."""
-    return levels.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
+    observed = levels.sort_index().dropna(how="all")
+    return observed.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
 
 
 def normalize_weights(weights: dict[str, float] | pd.Series) -> pd.Series:
@@ -25,7 +26,7 @@ def normalize_weights(weights: dict[str, float] | pd.Series) -> pd.Series:
         raise ValueError("This dashboard currently supports non-negative weights")
     if clean.sum() <= 0:
         raise ValueError("Portfolio weights must sum to more than zero")
-    return clean / clean.sum()
+    return clean[clean > 0] / clean.sum()
 
 
 def portfolio_returns(levels: pd.DataFrame, weights: dict[str, float] | pd.Series) -> pd.Series:
@@ -34,8 +35,10 @@ def portfolio_returns(levels: pd.DataFrame, weights: dict[str, float] | pd.Serie
     missing = sorted(set(normalized.index) - set(levels.columns))
     if missing:
         raise KeyError(f"Missing level series: {missing}")
-    returns = simple_returns(levels[normalized.index]).dropna(how="all")
-    returns = returns.dropna()
+    # Use common observed price dates before calculating returns. Daily macro
+    # calendars can insert weekends/holidays; those must not erase the next
+    # trading day's return. Zero-weight assets cannot restrict this calendar.
+    returns = simple_returns(levels[normalized.index].dropna()).dropna()
     output = returns.mul(normalized, axis=1).sum(axis=1)
     output.name = "Portfolio"
     return output
@@ -121,7 +124,7 @@ def component_risk_contribution(
 ) -> pd.DataFrame:
     """Euler volatility contribution under a covariance risk model."""
     normalized = normalize_weights(weights)
-    returns = simple_returns(levels[normalized.index]).dropna()
+    returns = simple_returns(levels[normalized.index].dropna()).dropna()
     covariance = returns.cov() * TRADING_DAYS
     portfolio_variance = float(normalized.to_numpy() @ covariance.to_numpy() @ normalized.to_numpy())
     portfolio_volatility = np.sqrt(portfolio_variance)
@@ -136,4 +139,5 @@ def component_risk_contribution(
         },
         index=normalized.index,
     )
+
 

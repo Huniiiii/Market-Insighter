@@ -38,3 +38,20 @@ def test_negative_weights_are_rejected():
     with pytest.raises(ValueError, match="non-negative"):
         portfolio_returns(_levels(), {"A": 1.2, "B": -0.2})
 
+
+def test_macro_calendar_rows_and_zero_weight_assets_do_not_erase_returns():
+    trading = pd.DataFrame(
+        {"SPY": [100.0, 110.0, 99.0], "XLF": [100.0, 90.0, 99.0]},
+        index=pd.to_datetime(["2022-01-07", "2022-01-10", "2022-01-11"]),
+    )
+    mixed = trading.reindex(pd.date_range("2022-01-07", "2022-01-11"))
+    mixed["FEDFUNDS"] = 0.1
+    mixed["UNHELD"] = np.nan
+    actual = portfolio_returns(mixed, {"SPY": 60, "XLF": 40, "UNHELD": 0})
+    # Monday: 60% * 10% + 40% * -10% = 2%; Tuesday = -2%.
+    assert actual.tolist() == pytest.approx([0.02, -0.02])
+    risk = component_risk_contribution(mixed, {"SPY": 60, "XLF": 40, "UNHELD": 0})
+    assert list(risk.index) == ["SPY", "XLF"]
+    assert risk["Risk Share"].sum() == pytest.approx(1.0)
+
+
