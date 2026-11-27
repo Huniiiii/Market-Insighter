@@ -43,6 +43,7 @@ SPY is transformed into simple adjusted-close returns; US10Y is transformed into
 | 2022 rates shock | 2022-01-03 to 2022-10-14 | 198 | -11.1% | -23.8% | +12.7 pp |
 
 6. Save a screenshot or table export of the 60/20/20 results.
+   If the return columns are hidden, hover over the stress table and click **Fullscreen**, or use its bottom horizontal scrollbar. Capture the weights separately if the expanded table hides them.
 7. Change weights to **SPY = 100**, **XLF = 0**, **XLE = 0**, **WTI = 0**. Save the SPY-only stress table as a separate comparison.
 8. Restore **60 / 20 / 20 / 0**. Review VaR, Expected Shortfall and the component-risk table. Risk shares should sum to 100%, but need not equal capital weights.
 
